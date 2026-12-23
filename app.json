@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Ngozi",
+    "slug": "ngozi",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F5F7"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Ngozi uses the camera to read your calibration card. Photos are analysed on your phone and deleted straight away."
+      },
+      "bundleIdentifier": "com.investignite.ngozi"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F5F7",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "package": "com.investignite.ngozi",
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-audio",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Ngozi uses the camera to read your calibration card. Photos are analysed on your phone and deleted straight away."
+        }
+      ]
+    ]
+  }
+}

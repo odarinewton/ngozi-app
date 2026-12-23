@@ -1,0 +1,38 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - name: Generate the native Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Give Gradle more memory
+        run: sed -i 's/-Xmx2048m/-Xmx4096m/' android/gradle.properties
+      - name: Build the APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ngozi-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+      - name: Publish a download link (GitHub Release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk ngozi.apk
+          gh release create "apk-${{ github.run_number }}" ngozi.apk --title "Ngozi APK build ${{ github.run_number }}" --notes "Test build, signed with the standard debug key. Not for the Play Store."
