@@ -6,6 +6,7 @@ import { CARD, PATCHES } from '../src/vision/card';
 import { homography, warp } from '../src/vision/geometry';
 import { analyze, guideFrame } from '../src/vision/analyze';
 import { decodeBase64Jpeg } from '../src/vision/jpeg';
+import { estimate } from '../src/vision/nocard';
 
 let fails = 0; const ok = (c: boolean, m: string) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 // 1. CIEDE2000 against Sharma, Wu & Dalal (2005) test pairs 1-3
@@ -77,5 +78,11 @@ const enc = jpeg.encode({ width: W, height: Hh, data: Buffer.from(base.data) }, 
 ok(!!aj.lab && deltaE00(aj.lab, [40, 13, 19]) < 3, `JPEG q88 round trip: dE00 ${aj.lab ? deltaE00(aj.lab, [40, 13, 19]).toFixed(2) : 'n/a'}`);
 const blank = new Uint8ClampedArray(W * Hh * 4).fill(120); ok(analyze({ w: W, h: Hh, data: blank }).issues.includes('CARD_NOT_FOUND'), 'blank frame -> CARD_NOT_FOUND');
 ok(analyze(render(W, Hh, [40, 13, 19], CAMS[0], { rot: 0, scale: 1, dx: 0, dy: 0, persp: 0 }, true)).issues.includes('GLARE'), 'specular patch in window -> GLARE');
+// 5. no-card estimate mode
+const two = (l: number[], r: number[]) => { const data = new Uint8ClampedArray(300 * 400 * 4).fill(255); for (let y = 0; y < 400; y++) for (let x = 0; x < 300; x++) data.set(x < 150 ? l : r, (y * 300 + x) * 4); return { w: 300, h: 400, data }; };
+ok((estimate(two([120, 80, 60], [120, 80, 60]), 'pair').dE ?? 9) < 0.01, 'no card: identical spots -> dE 0');
+ok((estimate(two([120, 80, 60], [170, 125, 100]), 'pair').dE ?? 0) > 6, 'no card: different spots -> not a match');
+ok(estimate(two([12, 9, 8], [12, 9, 8]), 'single').issues.includes('SKIN_DARK_RAW'), 'no card: dim photo flagged');
+ok(!estimate(two([255, 255, 255], [255, 255, 255]), 'single').ok, 'no card: blown-out photo rejected');
 writeFileSync('/tmp/eval.json', JSON.stringify({ all, byCam, bySkin, rows, spec: { CARD, patches: PATCHES.map(p => ({ id: p.id, kind: p.kind, x: p.x, y: p.y, lab: p.lab, hex: labToHex(p.lab) })) } }, null, 1));
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

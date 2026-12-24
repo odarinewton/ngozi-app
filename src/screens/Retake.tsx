@@ -9,7 +9,7 @@ import { FONT, INK, MUTED } from '../theme';
 const MSG: Record<Issue, [string, string]> = {
   CARD_NOT_FOUND: ['We couldn’t find the card', 'Fit the card in the frame so its four black squares sit on the small boxes.'],
   GLARE: ['Shine on the skin window', 'Turn away from the lamp or window glare. Don’t use flash.'],
-  CLIP_LIGHT: ['Part of the card is too bright', 'Move out of direct light, or lower the brightness.'],
+  CLIP_LIGHT: ['Part of the picture is too bright', 'Move out of direct light, or lower the brightness.'],
   CLIP_DARK: ['The darkest patches are too dim', 'Face a window so the light is bright and even.'],
   FIT_POOR: ['The colours didn’t line up', 'Use daylight, and keep the card clean and flat.'],
   SKEW: ['The card isn’t parallel to the phone', 'Hold the phone flat above the card.'],

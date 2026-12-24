@@ -7,7 +7,7 @@ export type Mode = 'skin' | 'match' | 'makeup';
 export type Exposure = { t?: number; iso?: number };
 /** One stored measurement. Matches the data dictionary: no images, no landmarks, no names. */
 export type Measurement = {
-  v: 1; pid: string; date: string; site: string; mode: Mode; lab: Lab; mi: number; ita: number; calErr: number; sdL: number; conf: string; issues: string[];
+  v: 1; source?: 'card' | 'estimate'; pid: string; date: string; site: string; mode: Mode; lab: Lab; mi: number; ita: number; calErr: number; sdL: number; conf: string; issues: string[];
   evenness?: number; deltaEBaseline?: number; device: string; exposure?: Exposure; patchRaw: [string, number, number, number][]; skinRaw: [number, number, number]; cardVersion: string;
 };
 export type Consent = { pid: string; ver: number; date: string };
@@ -28,8 +28,10 @@ const check = (body: string) => ALPHA[[...body].reduce((a, c, i) => a + (i + 1) 
 export const makeCode = (body5: string) => `NGZ-${body5}${check(body5)}`;
 export const validCode = (c: string) => { const m = /^NGZ-([0-9A-HJKMNP-TV-Z]{5})([0-9A-HJKMNP-TV-Z])$/.exec(c.trim().toUpperCase()); return !!m && check(m[1]) === m[2]; };
 
-export async function saveConsent(): Promise<Consent> {
-  const c: Consent = { pid: 'P' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3), ver: CONSENT_VERSION, date: new Date().toISOString().slice(0, 10) };
+export const isGuest = (pid: string) => pid.startsWith('G');
+/** Guests have no study code: their results never leave the phone. */
+export async function saveConsent(guest = false): Promise<Consent> {
+  const c: Consent = { pid: (guest ? 'G' : 'P') + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3), ver: CONSENT_VERSION, date: new Date().toISOString().slice(0, 10) };
   await put(K.consent, c); return c;
 }
 export function buildRecord(an: Analysis, mode: Mode, site: string, pid: string, device: string, exposure?: Exposure, baseline?: Lab, dE?: number): Measurement {
@@ -38,7 +40,8 @@ export function buildRecord(an: Analysis, mode: Mode, site: string, pid: string,
 export async function addRecord(d: Data, rec: Measurement, asBaseline: boolean): Promise<Data> {
   const records = [rec, ...d.records].slice(0, 300), baselines = asBaseline ? { ...d.baselines, [rec.site]: rec.lab } : d.baselines;
   await put(K.records, records); await put(K.base, baselines);
-  const q = await get<Measurement[]>(K.queue, []); await put(K.queue, [...q, rec]); flush();
+  // Only calibrated readings from enrolled participants are ever uploaded.
+  if (!isGuest(rec.pid) && rec.source !== 'estimate') { const q = await get<Measurement[]>(K.queue, []); await put(K.queue, [...q, rec]); flush(); }
   return { ...d, records, baselines };
 }
 /** Append-only upload with retry. The server never receives images: only Measurement objects. */

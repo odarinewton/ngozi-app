@@ -18,19 +18,23 @@ import { Result } from './src/screens/Result';
 import { Retake } from './src/screens/Retake';
 import { Consent } from './src/screens/Consent';
 import { Why } from './src/screens/Why';
+import { EstimateScreen } from './src/screens/Estimate';
+import { Estimate } from './src/vision/nocard';
+import { melaninIndex } from './src/vision/color';
 import { Data, Exposure, Mode, addRecord, buildRecord, flush, loadData, saveConsent } from './src/data';
 import { Analysis, Issue } from './src/vision/analyze';
 import { fx } from './src/feedback';
 import { FONT, GROUND, INK, MUTED, TONES } from './src/theme';
 
 type Route = { name: 'home' } | { name: 'feel' } | { name: 'why' } | { name: 'consent'; next: Mode } | { name: 'capture'; mode: Mode } | { name: 'retake'; issues: Issue[]; mode: Mode }
-  | { name: 'result'; mode: Mode; an: Analysis; exposure?: Exposure } | { name: 'dest'; id: Dest };
+  | { name: 'result'; mode: Mode; an: Analysis; exposure?: Exposure } | { name: 'dest'; id: Dest } | { name: 'estimate'; mode: Mode; est: Estimate; exposure?: Exposure };
 
 function Root() {
   const insets = useSafeAreaInsets();
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const [data, setData] = useState<Data>({ consent: null, records: [], baselines: {} });
   const [site, setSite] = useState('Inner forearm');
+  const [card, setCard] = useState(false); // no card by default, so anyone can start
   useEffect(() => { loadData().then(setData); flush(); }, []);
   const tone = TONES[6];
   const start = (mode: Mode) => setRoute(data.consent ? { name: 'capture', mode } : { name: 'consent', next: mode });
@@ -39,7 +43,11 @@ function Root() {
     const rec = buildRecord(r.an, r.mode, site, data.consent!.pid, Device.modelName ?? 'unknown', r.exposure, data.baselines[site], dE);
     setData(await addRecord(data, rec, asBase)); home();
   }
-  const hideCompass = ['home', 'capture', 'consent', 'retake', 'result'].includes(route.name);
+  async function saveEstimate(r: Extract<Route, { name: 'estimate' }>) {
+    const s = r.est.spots[0];
+    setData(await addRecord(data, { v: 1, source: 'estimate', pid: data.consent!.pid, date: new Date().toISOString().slice(0, 10), site, mode: r.mode, lab: s.lab, mi: melaninIndex(s.lab[0]), ita: 0, calErr: -1, sdL: -1, conf: 'estimate', issues: r.est.issues, evenness: s.evenness, device: Device.modelName ?? 'unknown', exposure: r.exposure, patchRaw: [], skinRaw: [0, 0, 0], cardVersion: 'none' }, false)); home();
+  }
+  const hideCompass = ['estimate', 'home', 'capture', 'consent', 'retake', 'result'].includes(route.name);
   let body: React.ReactNode = null;
   if (route.name === 'home') body = (
     <View style={{ flex: 1, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12, paddingHorizontal: 28 }}>
@@ -51,18 +59,19 @@ function Root() {
       </Pressable>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Compass size={170} color={tone} onGo={d => setRoute({ name: 'dest', id: d })} onTap={() => start('makeup')} hints /></View>
       <Text style={s.h1}>Ready when you are.</Text>
-      <Text style={s.sub}>Tap the orb for a quick check. Flick it toward a mode to go anywhere.</Text>
+      <Text style={s.sub}>Tap the orb to start, with or without a card. Flick it to go anywhere.</Text>
       <Pressable onPress={() => { fx.open(); setRoute({ name: 'why' }); }} style={{ height: 36, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontFamily: FONT.regular, fontSize: 15, color: INK }}>Why a card?</Text></Pressable>
       <Text style={s.foot}>For skin care and beauty. Not a medical diagnosis.</Text>
     </View>);
   else if (route.name === 'feel') body = <Feel />;
   else if (route.name === 'why') body = <Why onStart={() => start('skin')} />;
   else if (route.name === 'dest') body = <DestScreen id={route.id} data={data} onStart={start} />;
-  else if (route.name === 'consent') { const next = route.next; body = <Consent onClose={home} onAgree={async () => { const c = await saveConsent(); setData(d => ({ ...d, consent: c })); setRoute({ name: 'capture', mode: next }); }} />; }
-  else if (route.name === 'capture') { const mode = route.mode; body = <Capture mode={mode} site={site} onSite={setSite} onClose={home} onResult={(an, exposure) => setRoute(an.ok ? { name: 'result', mode, an, exposure } : { name: 'retake', issues: an.hard, mode })} />; }
+  else if (route.name === 'consent') { const next = route.next; body = <Consent onClose={home} onAgree={async () => { const c = await saveConsent(); setData(d => ({ ...d, consent: c })); setRoute({ name: 'capture', mode: next }); }} onGuest={async () => { const c = await saveConsent(true); setData(d => ({ ...d, consent: c })); setRoute({ name: 'capture', mode: next }); }} />; }
+  else if (route.name === 'capture') { const mode = route.mode; body = <Capture mode={mode} site={site} card={card} onCard={setCard} onSite={setSite} onClose={home} onEstimate={(est, exposure) => setRoute(est.ok ? { name: 'estimate', mode, est, exposure } : { name: 'retake', issues: est.issues, mode })} onResult={(an, exposure) => setRoute(an.ok ? { name: 'result', mode, an, exposure } : { name: 'retake', issues: an.hard, mode })} />; }
   else if (route.name === 'retake') { const mode = route.mode; body = <Retake issues={route.issues} onRetake={() => setRoute({ name: 'capture', mode })} onClose={home} />; }
+  else if (route.name === 'estimate') { const r = route; body = <EstimateScreen mode={r.mode} est={r.est} onSave={() => saveEstimate(r)} onRetake={() => setRoute({ name: 'capture', mode: r.mode })} onCard={() => { setCard(true); setRoute({ name: 'why' }); }} onClose={home} />; }
   else if (route.name === 'result') {
-    const r = route; const prev = data.records.find(x => x.site === site);
+    const r = route; const prev = data.records.find(x => x.site === site && x.source !== 'estimate');
     body = <Result mode={r.mode} an={r.an} baseline={data.baselines[site]} prev={prev} onSave={(b, dE) => save(r, b, dE)} onRetake={() => setRoute({ name: 'capture', mode: r.mode })} onClose={home} />;
   }
   return (

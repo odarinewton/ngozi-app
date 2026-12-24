@@ -3,6 +3,7 @@ import { Dimensions, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassButton, GlassCard } from '../components/Glass';
 import { Orb } from '../components/Orb';
+import { Tilt } from '../components/Tilt';
 import { fx } from '../feedback';
 import { Analysis } from '../vision/analyze';
 import { Lab, deltaE00, hexToLab, labToHex } from '../vision/color';
@@ -35,7 +36,7 @@ export function Result({ mode, an, baseline, prev, onSave, onRetake, onClose }: 
       <View style={{ alignItems: 'center', height: 190, justifyContent: 'center' }}><Orb size={140} color={hex} /></View>
       <Text style={{ fontFamily: FONT.light, fontSize: 52, lineHeight: 56, letterSpacing: -1, color: INK, textAlign: 'center' }}>{headline}</Text>
       <Text style={{ fontFamily: FONT.regular, fontSize: 15, color: MUTED, textAlign: 'center', marginTop: 4 }}>{sub}</Text>
-      <GlassCard radius={30} intensity={50} style={{ marginTop: 22 }}>
+      <Tilt style={{ marginTop: 22 }}><GlassCard radius={30} intensity={50}>
         {mode === 'skin' && <>
           <Row top={false} l="Pigmentation (melanin index)" v={an.mi!.toFixed(1)} />
           <Row l="Redness (a*)" v={lab[1].toFixed(1) + (da !== undefined ? (Math.abs(da) < 1.5 ? ', steady' : da > 0 ? ', higher' : ', lower') : '')} />
@@ -51,8 +52,8 @@ export function Result({ mode, an, baseline, prev, onSave, onRetake, onClose }: 
           <Row l="Coverage" v={ev || 'n/a'} c={ec} />
           <Row l="Blend at edges" v="Not measured yet" c={MUTED} />
         </> : <Row top={false} l="Baseline" v="Measure bare skin first" c="#8A4B00" />)}
-        <Row l="Confidence" v={`${conf}, ±${an.sdL!.toFixed(1)} L*`} c={an.conf === 'high' ? '#1B6B4F' : '#8A4B00'} top={mode !== 'makeup' || true} />
-      </GlassCard>
+        <Row l="Confidence" v={`${conf}, ±${an.sdL!.toFixed(1)} L*`} c={an.conf === 'high' ? '#1B6B4F' : '#8A4B00'} />
+      </GlassCard></Tilt>
       {an.issues.length > 0 && <Text style={{ fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: '#8A4B00', marginTop: 12 }}>Lighting or angle was not ideal, so treat this as approximate.</Text>}
       {mode === 'skin' && <Pressable onPress={() => { fx.tick(); setAsBase(v => !v); }} accessibilityRole="switch" accessibilityState={{ checked: asBase }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16 }}>
         <View style={{ width: 52, height: 32, borderRadius: 16, backgroundColor: asBase ? INK : '#C9C9CE', padding: 3, alignItems: asBase ? 'flex-end' : 'flex-start' }}><View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#fff' }} /></View>

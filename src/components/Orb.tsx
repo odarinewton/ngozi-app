@@ -20,9 +20,11 @@ export function Orb({ size, color, tx, ty, press, live = true, shadow = true }: 
       transform: [{ translateX: -px * size * 0.03 }, { translateY: b * size * 0.06 - py * size * 0.03 }, { scale: (1 + b * 0.03) * (1 - pr * 0.07) }],
     };
   });
-  const light = useAnimatedStyle(() => ({
-    transform: [{ translateX: (tx ? tx.value : 0) * size * 0.16 }, { translateY: (ty ? ty.value : 0) * size * 0.16 }],
-  }));
+  const light = useAnimatedStyle(() => {
+    const w = live ? (breathe.value - 0.5) : 0; // the light wanders even when the phone is still
+    return { transform: [{ translateX: ((tx ? tx.value : 0) * 0.22 + w * 0.08) * size }, { translateY: ((ty ? ty.value : 0) * 0.22 - w * 0.05) * size }] };
+  });
+  const glow = useAnimatedStyle(() => ({ transform: [{ translateX: -(tx ? tx.value : 0) * size * 0.16 }, { translateY: -(ty ? ty.value : 0) * size * 0.16 }] }));
   const floor = useAnimatedStyle(() => {
     const b = breathe.value - 0.5, px = tx ? tx.value : 0;
     return { opacity: 0.7 + b * 0.3, transform: [{ translateX: px * size * 0.08 }, { scaleX: 1 - b * 0.12 }] };
@@ -44,6 +46,9 @@ export function Orb({ size, color, tx, ty, press, live = true, shadow = true }: 
           <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="url(#sh)" />
           <Circle cx={size / 2} cy={size / 2} r={size / 2} fill="url(#rim)" />
         </Svg>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.34, top: size * 0.5, width: size * 0.56, height: size * 0.42 }, glow]}>
+          <Svg width="100%" height="100%"><Defs><RadialGradient id="gl" cx="0.5" cy="0.5" r="0.5"><Stop offset="0" stopColor="#ffd9b8" stopOpacity="0.45" /><Stop offset="1" stopColor="#ffd9b8" stopOpacity="0" /></RadialGradient></Defs><Ellipse cx="50%" cy="50%" rx="50%" ry="50%" fill="url(#gl)" /></Svg>
+        </Animated.View>
         <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: size * 0.16, top: size * 0.1, width: size * 0.42, height: size * 0.34 }, light]}>
           <Svg width="100%" height="100%"><Defs><RadialGradient id="hl" cx="0.5" cy="0.5" r="0.5"><Stop offset="0" stopColor="#fff" stopOpacity="0.85" /><Stop offset="1" stopColor="#fff" stopOpacity="0" /></RadialGradient></Defs><Ellipse cx="50%" cy="50%" rx="50%" ry="50%" fill="url(#hl)" /></Svg>
         </Animated.View>

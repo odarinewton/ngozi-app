@@ -4,6 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { DeviceMotion } from 'expo-sensors';
 import { Orb } from './Orb';
+import { OrbitRing, useOrbit } from './Orbit';
 import { GlassCard } from './Glass';
 import { fx } from '../feedback';
 import { FONT, INK, clamp } from '../theme';
@@ -35,6 +36,7 @@ export function Compass({ size, color, onGo, onTap, hints }: { size: number; col
   const R = Math.max(size, 110), T = Math.max(size * 0.3, 44);
   const tx = useSharedValue(0), ty = useSharedValue(0), px = useSharedValue(0), py = useSharedValue(0), press = useSharedValue(0), show = useSharedValue(0);
   const [active, setActive] = useState<Dest | null>(null);
+  const orbit = useOrbit();
   const cur = useRef<Dest | null>(null), drag = useRef(false), last = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
@@ -81,7 +83,11 @@ export function Compass({ size, color, onGo, onTap, hints }: { size: number; col
           x={cx + d.dx * (size / 2 + 10 + (d.dx ? CW / 2 : 0)) - CW / 2} y={cy + d.dy * (size / 2 + 10 + (d.dy ? CH / 2 : 0)) - CH / 2} />
       ))}
       <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
-        <Animated.View style={wrap}><Orb size={size} color={color} tx={tx} ty={ty} press={press} shadow={size > 100} /></Animated.View>
+        <Animated.View style={wrap}>
+          {size > 100 && <View style={{ position: 'absolute', width: size, height: size }}><OrbitRing a={orbit} size={size} front={false} tx={tx} ty={ty} /></View>}
+          <Orb size={size} color={color} tx={tx} ty={ty} press={press} shadow={size > 100} />
+          {size > 100 && <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size }}><OrbitRing a={orbit} size={size} front tx={tx} ty={ty} /></View>}
+        </Animated.View>
       </GestureDetector>
     </View>
   );
